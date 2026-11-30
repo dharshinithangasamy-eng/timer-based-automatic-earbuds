@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Timer-Based Automatic Earbuds</title>
+<style>
+:root{--bg:#EEF4F2;--card:#fff;--ink:#0E2A3A;--mut:#5B7280;--line:#DCE6E3;--mint:#1FA886;--mintsoft:#D9F3EA;--amber:#E39A14;--ambersoft:#FCEFD3;--coral:#D8503F;--dial:#0E2A3A;--dialtxt:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1A24;--card:#122A38;--ink:#E8F2F0;--mut:#8FA9B5;--line:#1F3E4E;--mint:#5FD3B0;--mintsoft:#143B35;--amber:#F5B544;--ambersoft:#3A2E14;--coral:#F0745F;--dial:#0A1A24;}}
+:root[data-theme="dark"]{--bg:#0A1A24;--card:#122A38;--ink:#E8F2F0;--mut:#8FA9B5;--line:#1F3E4E;--mint:#5FD3B0;--mintsoft:#143B35;--amber:#F5B544;--ambersoft:#3A2E14;--coral:#F0745F;--dial:#0A1A24;}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+*{box-sizing:border-box}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif}
+.app{max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:84px}
+@media(min-width:480px){body{background:#cfdcd8}.app{margin:20px auto;min-height:860px;border-radius:32px;overflow:hidden;box-shadow:0 20px 60px rgba(14,42,58,.25)}}
+h1,h2,h3{margin:0;letter-spacing:-.01em}
+.pad{padding:18px 20px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.logo{width:34px;height:34px;border-radius:11px;background:var(--dial);display:grid;place-items:center}
+.logo svg{width:20px;height:20px;stroke:var(--mint);fill:none;stroke-width:2}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin:0 20px 14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.mut{color:var(--mut);font-size:14px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:5px 11px;border-radius:99px;background:var(--line);color:var(--mut)}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--mintsoft);color:var(--mint)}.chip.warn{background:var(--ambersoft);color:var(--amber)}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:12px 18px;font-weight:700;color:var(--ink);background:var(--line)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+.pri{background:var(--mint);color:#04261D}.stop{background:var(--coral);color:#fff}
+.big{width:100%;padding:16px;font-size:17px;border-radius:18px}
+.dialwrap{margin:6px 20px 14px;background:var(--dial);color:var(--dialtxt);border-radius:28px;padding:22px 16px 18px;text-align:center;transition:background .4s}
+.dialwrap[data-p="break"]{background:#3A2A08}
+.ring{position:relative;width:236px;height:236px;margin:0 auto}
+.ring svg{transform:rotate(-90deg);width:100%;height:100%}
+.ring circle{fill:none;stroke-width:14;stroke-linecap:round}
+.ring .tr{stroke:rgba(255,255,255,.12)}
+.ring .pr{stroke:#5FD3B0;transition:stroke-dashoffset .9s linear,stroke .4s}
+[data-p="break"] .pr{stroke:#F5B544}
+.mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-size:50px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.lbl{font-size:14px;opacity:.8}
+.eq{display:flex;gap:3px;height:18px;align-items:flex-end;margin-bottom:6px}
+.eq b{width:4px;background:#5FD3B0;border-radius:2px;height:5px}
+[data-p="listen"] .eq b{animation:eq 1s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:.2s!important}.eq b:nth-child(3){animation-delay:.4s!important}.eq b:nth-child(4){animation-delay:.1s!important}
+@keyframes eq{50%{height:18px}}
+@media(prefers-reduced-motion:reduce){.eq b{animation:none!important}.ring .pr{transition:none}}
+.sub{margin-top:12px;font-size:14px;opacity:.85;min-height:21px}
+label{font-weight:600;display:flex;justify-content:space-between;margin-bottom:6px}
+input[type=range]{width:100%;accent-color:var(--mint);height:32px}
+.field+.field{margin-top:10px}
+.banner{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:50%;transform:translate(-50%,-140%);width:min(400px,calc(100% - 24px));background:var(--ink);color:var(--bg);border-radius:18px;padding:14px 16px;z-index:20;transition:transform .35s;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.banner.on{transform:translate(-50%,0)}.banner b{display:block}
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(430px,100%);display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom,0px) + 6px);z-index:10}
+@media(min-width:480px){.tabs{bottom:20px;border-radius:0 0 32px 32px}}
+.tabs button{flex:1;background:none;border-radius:12px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px}
+.tabs button.on{color:var(--mint);background:var(--mintsoft)}
+.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 20px 14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.stat b{font-size:22px;display:block}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:10px}
+.bar{flex:1;text-align:center;font-size:12px;color:var(--mut)}
+.bar div{background:var(--mint);border-radius:6px 6px 2px 2px;min-height:3px;margin-bottom:4px}
+.li{padding:11px 0;border-top:1px solid var(--line)}.li:first-child{border-top:0}
+.badge{display:flex;gap:12px;align-items:center;padding:10px 0;opacity:.45}.badge.got{opacity:1}
+.badge span{width:40px;height:40px;border-radius:50%;background:var(--mintsoft);display:grid;place-items:center;font-size:20px}
+.sw{position:relative;width:48px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw s{position:absolute;inset:0;background:var(--line);border-radius:99px;transition:.2s;pointer-events:none}
+.sw s:after{content:"";position:absolute;width:22px;height:22px;top:3px;left:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+s{background:var(--mint)}.sw input:checked+s:after{left:23px}
+.sw input:focus-visible+s{outline:3px solid var(--mint);outline-offset:2px}
+.set{padding:12px 0;border-top:1px solid var(--line)}.set:first-of-type{border-top:0}
+.login{padding:56px 24px 24px}
+.login h1{font-size:34px;line-height:1.1;margin:22px 0 8px}
+input[type=text],input[type=password],input[type=email]{width:100%;font:inherit;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+.led{width:10px;height:10px;border-radius:50%;background:var(--line)}.led.on{background:var(--amber);animation:eq2 1s infinite}
+@keyframes eq2{50%{opacity:.3}}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="banner" id="banner" role="alert"><b id="bt"></b><span id="bm"></span></div>
+
+<section class="view" id="v-login">
+ <div class="login">
+  <div class="brand"><div class="logo"><svg viewBox="0 0 24 24"><path d="M7 4a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3v5h2V7a3 3 0 0 0-2-3zM17 4a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3v5h-2V7a3 3 0 0 1 2-3z"/></svg></div>Timer-Based Automatic Earbuds</div>
+  <h1>Listen smart.<br>Take breaks.<br>Stay healthy.</h1>
+  <p class="mut">Set a listening limit and your earbuds pause the audio and remind you to rest.</p>
+  <div style="margin-top:22px">
+   <label for="lname">Full name</label><input type="text" id="lname" autocomplete="name" placeholder="e.g. Ananya R">
+   <div style="height:12px"></div>
+   <label for="lmail">Email</label><input type="email" id="lmail" placeholder="you@example.com">
+   <div style="height:12px"></div>
+   <label for="lpw">Password</label><input type="password" id="lpw" placeholder="At least 8 characters">
+   <p class="mut" id="lerr" style="color:var(--coral);min-height:22px;margin:8px 0"></p>
+   <button class="pri big" id="loginBtn">Log in or create account</button>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-home">
+ <div class="pad row">
+  <div><div class="mut" id="hello">Hello</div><h2>Listening timer</h2></div>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M7 4a3 3 0 0 0-3 3v5a3 3 0 0 0 3 3v5h2V7a3 3 0 0 0-2-3zM17 4a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3v5h-2V7a3 3 0 0 1 2-3z"/></svg></div>
+ </div>
+ <div class="card row">
+  <div><b id="devname">No earbuds connected</b><div class="mut" id="devsub">Turn on Bluetooth and open the case</div></div>
+  <button id="connBtn" class="pri">Connect</button>
+ </div>
+ <div class="card" id="namecard" hidden><label for="ename">Earbuds name</label><div class="mut" style="margin:-2px 0 8px">Your browser can't read this name over Bluetooth. Detect it or type it once.</div><div class="row"><input type="text" id="ename" placeholder="e.g. Airo Buds Pro" style="margin:0"><button id="detBtn">Detect</button></div></div>
+ <div class="dialwrap" id="dial" data-p="idle">
+  <div class="ring">
+   <svg viewBox="0 0 236 236"><circle class="tr" cx="118" cy="118" r="104"/><circle class="pr" id="pr" cx="118" cy="118" r="104" stroke-dasharray="653.5" stroke-dashoffset="0"/></svg>
+   <div class="mid"><div class="eq"><b></b><b></b><b></b><b></b></div><div class="time" id="time">30:00</div><div class="lbl" id="phase">Ready to listen</div></div>
+  </div>
+  <div class="sub" id="sub"></div>
+ </div>
+ <div class="card" id="setcard">
+  <div class="field"><label for="rl">Listening duration <span id="ltxt"></span></label><input type="range" id="rl" min="5" max="120" step="5"></div>
+  <div class="field"><label for="rb">Break interval <span id="btxt"></span></label><input type="range" id="rb" min="1" max="30" step="1"></div>
+ </div>
+ <div class="card row"><div><b>Audio source</b><div class="mut" id="asrc">Built-in demo tones</div></div><button id="apick">Choose file</button><input type="file" id="afile" accept="audio/*" hidden><audio id="aud" loop></audio></div>
+ <div style="padding:0 20px 14px"><button class="big pri" id="mainBtn">Start listening</button></div>
+</section>
+
+<section class="view" id="v-hist">
+ <div class="pad"><h2>Usage and history</h2><div class="mut">Your listening patterns</div></div>
+ <div class="stats">
+  <div class="stat"><b id="s1">0m</b><span class="mut">Listened today</span></div>
+  <div class="stat"><b id="s2">0</b><span class="mut">Sessions</span></div>
+  <div class="stat"><b id="s3">0</b><span class="mut">Points</span></div>
+ </div>
+ <div class="card"><h3>Last 7 days</h3><div class="bars" id="bars"></div></div>
+ <div class="card"><h3>Badges</h3><div id="badges"></div></div>
+ <div class="card"><h3>Recent sessions</h3><div id="list"></div></div>
+</section>
+
+<section class="view" id="v-set">
+ <div class="pad"><h2>Settings</h2><div class="mut" id="acct"></div></div>
+ <div class="card">
+  <h3 style="margin-bottom:4px">Break reminders</h3>
+  <div class="set row"><div>Notifications<div class="mut">Banner when a break starts</div></div><label class="sw"><input type="checkbox" data-k="notif"><s></s></label></div>
+  <div class="set row"><div>Sound alert<div class="mut">Short chime</div></div><label class="sw"><input type="checkbox" data-k="sound"><s></s></label></div>
+  <div class="set row"><div>Vibration<div class="mut">Where your device supports it</div></div><label class="sw"><input type="checkbox" data-k="vib"><s></s></label></div>
+  <div class="set row"><div>LED indicator<div class="mut">Earbud light blinks during a break</div></div><label class="sw"><input type="checkbox" data-k="led"><s></s></label></div>
+ </div>
+ <div class="card">
+  <h3 style="margin-bottom:4px">Testing</h3>
+  <div class="set row"><div>Demo speed<div class="mut">1 minute passes every second</div></div><label class="sw"><input type="checkbox" data-k="demo"><s></s></label></div>
+ </div>
+ <div class="card">
+  <div class="row"><span>Earbud LED</span><span class="led" id="led"></span></div>
+ </div>
+ <div style="padding:0 20px;display:grid;gap:10px">
+  <button id="clearBtn">Clear history</button><button class="stop" id="outBtn">Log out</button>
+ </div>
+</section>
+
+<nav class="tabs" id="tabs" hidden>
+ <button data-v="home" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Timer</button>
+ <button data-v="hist"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>History</button>
+ <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Settings</button>
+</nav>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const DEF={user:null,listen:30,brk:5,sessions:[],set:{notif:true,sound:true,vib:true,led:true,demo:false}};
+let S;try{S=JSON.parse(localStorage.getItem('tbae'))}catch(e){}
+S=Object.assign({},DEF,S||{});S.set=Object.assign({},DEF.set,S.set);
+const save=()=>{try{localStorage.setItem('tbae',JSON.stringify(S))}catch(e){}};
+const R={conn:false,phase:'idle',rem:0,total:0,timer:null};
+const C=2*Math.PI*104;
+
+function fmt(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=n=>String(n).padStart(2,'0');return (h?h+':'+p(m):p(m))+':'+p(x)}
+function dur(s){const m=Math.round(s/60);return m>=60?Math.floor(m/60)+'h '+m%60+'m':m+'m'}
+
+function show(v){$$('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));$('#tabs').hidden=v==='login';if(v==='hist')drawHist();window.scrollTo(0,0)}
+$$('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+
+$('#loginBtn').onclick=()=>{const n=$('#lname').value.trim(),m=$('#lmail').value.trim(),p=$('#lpw').value;
+ if(!n||!/\S+@\S+\.\S+/.test(m)){$('#lerr').textContent='Enter your name and a valid email.';return}
+ if(p.length<8){$('#lerr').textContent='Use a password with at least 8 characters.';return}
+ S.user={name:n,email:m};save();enter()};
+function enter(){$('#hello').textContent='Hello, '+S.user.name.split(' ')[0];$('#acct').textContent=S.user.name+' · '+S.user.email;show('home');paint()}
+$('#outBtn').onclick=()=>{stop(true);S.user=null;save();show('login')};
+$('#clearBtn').onclick=()=>{S.sessions=[];save();toast('History cleared','Your session history was removed.');drawHist()};
+
+/* Bluetooth (simulated pairing) */
+function setName(n){R.name=n;S.ename=n;save();$('#ename').value=n;paint()}
+async function detectName(){
+ try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());
+  const L=(await navigator.mediaDevices.enumerateDevices()).map(d=>d.label).filter(Boolean);
+  const clean=l=>l.replace(/^(default|communications)\s*-\s*/i,'').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').replace(/\s*\(bluetooth\)\s*$/i,'').trim();
+  const bt=L.find(l=>/bluetooth|buds|pods|headset|headphone|earphone|airdopes/i.test(l)&&!/built-in|speaker|microphone array/i.test(l));
+  if(bt&&clean(bt)){setName(clean(bt));toast('Name detected',clean(bt));return}
+  toast('No earbuds name found','Type the name of your earbuds instead.')
+ }catch(e){toast('Could not detect','Allow microphone access, or type the name instead.')}}
+$('#detBtn').onclick=detectName;
+$('#ename').onchange=e=>{const n=e.target.value.trim();if(n)setName(n)};
+let gatt=null;
+function disconnect(){try{if(gatt&&gatt.connected)gatt.disconnect()}catch(e){}gatt=null;R.conn=false;R.real=false;stop(true);paint()}
+function demoPair(msg){setTimeout(()=>{R.conn=true;R.real=false;R.name='Airo Buds Pro (demo)';R.bat=82;$('#connBtn').disabled=false;paint();toast('Demo earbuds connected',msg)},1200)}
+$('#connBtn').onclick=async()=>{
+ if(R.conn){disconnect();return}
+ const b=$('#connBtn');b.disabled=true;b.textContent='Pairing…';$('#devsub').textContent='Searching for nearby earbuds';
+ if(!navigator.bluetooth){demoPair('This browser has no Web Bluetooth, so demo earbuds are used. Try Chrome on Android or desktop.');return}
+ try{
+  const dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:['battery_service','device_information']});
+  gatt=await dev.gatt.connect();
+  dev.addEventListener('gattserverdisconnected',()=>{if(R.conn){R.conn=false;R.real=false;stop(true);paint();toast('Earbuds disconnected','Reconnect to continue.')}});
+  R.name=dev.name||S.ename||'Bluetooth earbuds';R.noName=!dev.name;R.bat=null;if(R.noName&&S.ename)$('#ename').value=S.ename;
+  try{const sv=await gatt.getPrimaryService('battery_service'),ch=await sv.getCharacteristic('battery_level');
+   R.bat=(await ch.readValue()).getUint8(0);
+   await ch.startNotifications();ch.addEventListener('characteristicvaluechanged',e=>{R.bat=e.target.value.getUint8(0);paint()})}catch(e){}
+  R.conn=true;R.real=true;b.disabled=false;paint();toast('Earbuds connected',R.name+' paired over Bluetooth.');
+ }catch(e){
+  b.disabled=false;
+  if(e&&e.name==='NotFoundError'){paint();toast('No device chosen','Pairing was cancelled. Tap Connect to try again.')}
+  else{demoPair('Bluetooth is blocked here ('+((e&&e.name)||'error')+'), so demo earbuds are used. Open the page in its own tab to use real Bluetooth.')}
+ }};
+
+/* Timer settings */
+$('#rl').oninput=e=>{S.listen=+e.target.value;save();paint()};
+$('#rb').oninput=e=>{S.brk=+e.target.value;save();paint()};
+$$('.sw input').forEach(i=>{i.onchange=()=>{S.set[i.dataset.k]=i.checked;save();if(i.dataset.k==='led')paint()}});
+
+$('#mainBtn').onclick=()=>{
+ if(R.phase==='idle'||R.phase==='ready'){
+  if(!R.conn){toast('Connect your earbuds first','Tap Connect to pair over Bluetooth.');return}
+  begin('listen',S.listen*60)}
+ else if(R.phase==='listen')stop(false);
+ else if(R.phase==='break')begin('listen',S.listen*60)};
+
+function begin(p,sec){clearInterval(R.timer);R.phase=p;R.rem=R.total=sec;if(p==='listen')playAudio();else pauseAudio();paint();R.timer=setInterval(tick,1000)}
+function tick(){R.rem-=S.set.demo?60:1;
+ if(R.rem<=0){
+  if(R.phase==='listen'){S.sessions.unshift({t:Date.now(),sec:R.total,brk:S.brk,done:true});save();
+   alertUser('Time for a break','Audio paused. Rest your ears for '+S.brk+' min.');begin('break',S.brk*60);return}
+  if(R.phase==='break'){clearInterval(R.timer);R.phase='ready';R.rem=0;alertUser('Break complete','You can resume listening now.');paint();return}}
+ paint()}
+function stop(silent){
+ if(R.phase==='listen'){const el=R.total-R.rem;if(el>=30){S.sessions.unshift({t:Date.now(),sec:el,brk:0,done:false});save()}if(!silent)toast('Session stopped','Listened for '+dur(el)+'.')}
+ clearInterval(R.timer);pauseAudio();R.phase='idle';R.rem=0;paint()}
+
+/* Alerts */
+function toast(t,m){$('#bt').textContent=t;$('#bm').textContent=m;$('#banner').classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>$('#banner').classList.remove('on'),4500)}
+function alertUser(t,m){if(S.set.notif)toast(t,m);if(S.set.sound)beep();if(S.set.vib&&navigator.vibrate)try{navigator.vibrate([200,100,200])}catch(e){}}
+function beep(){try{const a=new(window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.6);o.start();o.stop(a.currentTime+.6)}catch(e){}}
+
+/* Audio engine: demo tones or a chosen file; the timer really pauses it */
+const aud=$('#aud');let fileOn=false;
+const Syn={ctx:null,id:null,i:0,
+ start(){if(!this.ctx)this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.ctx.resume();if(this.id)return;
+  const sc=[0,3,5,7,10,12,15],mel=[0,2,4,2,5,4,2,1];
+  const note=()=>{const c=this.ctx,o=c.createOscillator(),g=c.createGain(),f=220*Math.pow(2,sc[mel[this.i++%8]]/12);o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.08,c.currentTime+.05);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.9);o.start();o.stop(c.currentTime+1)};
+  note();this.id=setInterval(note,600)},
+ stop(){clearInterval(this.id);this.id=null}};
+function playAudio(){if(fileOn){aud.play().catch(()=>{})}else Syn.start()}
+function pauseAudio(){aud.pause();Syn.stop()}
+$('#apick').onclick=()=>$('#afile').click();
+$('#afile').onchange=e=>{const f=e.target.files[0];if(!f)return;aud.src=URL.createObjectURL(f);fileOn=true;$('#asrc').textContent=f.name;Syn.stop();if(R.phase==='listen')playAudio()};
+
+/* Paint home */
+function paint(){
+ const p=R.phase,d=$('#dial');d.dataset.p=p==='listen'?'listen':p==='break'?'break':'idle';
+ $('#rl').value=S.listen;$('#rb').value=S.brk;$('#ltxt').textContent=S.listen+' min';$('#btxt').textContent=S.brk+' min';
+ $$('.sw input').forEach(i=>i.checked=!!S.set[i.dataset.k]);
+ $('#devname').textContent=R.conn?R.name:'No earbuds connected';
+ $('#devsub').textContent=R.conn?(R.real?'Connected via Bluetooth':'Demo connection')+(R.bat!=null?' · battery '+R.bat+'%':''):'Turn on Bluetooth and open the case';
+ $('#namecard').hidden=!(R.conn&&R.noName);
+ $('#connBtn').textContent=R.conn?'Disconnect':'Connect';$('#connBtn').className=R.conn?'':'pri';
+ const busy=p==='listen'||p==='break';$('#rl').disabled=$('#rb').disabled=busy;
+ let t=S.listen*60,ph='Ready to listen',sub='Audio will pause after '+S.listen+' min',btn='Start listening',cls='big pri',off=0;
+ if(p==='listen'){t=R.rem;ph='Listening';sub='Audio pauses automatically at zero';btn='Stop session';cls='big stop';off=C*(1-R.rem/R.total)}
+ if(p==='break'){t=R.rem;ph='Break time · audio paused';sub='Rest your ears. Resume after the timer ends.';btn='Skip break and listen';cls='big';off=C*(1-R.rem/R.total)}
+ if(p==='ready'){t=S.listen*60;ph='Break complete';sub='Ready for another session';btn='Resume listening'}
+ $('#time').textContent=fmt(t);$('#phase').textContent=ph;$('#sub').textContent=sub;$('#pr').style.strokeDashoffset=off;
+ $('#mainBtn').textContent=btn;$('#mainBtn').className=cls;
+ $('#led').className='led'+(p==='break'&&S.set.led?' on':'');
+}
+
+/* History */
+function drawHist(){
+ const day=t=>new Date(t).toDateString(),td=day(Date.now());
+ const today=S.sessions.filter(s=>day(s.t)===td).reduce((a,s)=>a+s.sec,0);
+ const done=S.sessions.filter(s=>s.done).length,pts=done*10;
+ $('#s1').textContent=dur(today);$('#s2').textContent=S.sessions.length;$('#s3').textContent=pts;
+ let h='',days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const tot=days.map(d=>S.sessions.filter(s=>day(s.t)===d.toDateString()).reduce((a,s)=>a+s.sec/60,0)),mx=Math.max(30,...tot);
+ days.forEach((d,i)=>h+='<div class="bar"><div style="height:'+Math.round(tot[i]/mx*86)+'px"></div>'+d.toLocaleDateString('en',{weekday:'narrow'})+'</div>');
+ $('#bars').innerHTML=h;
+ const B=[['🎧','Smart Listener','Complete 1 session',done>=1],['⏸','Regular Break Taker','Complete 3 sessions with breaks',done>=3],['🌿','Healthy Listener','Complete 10 sessions with breaks',done>=10]];
+ $('#badges').innerHTML=B.map(b=>'<div class="badge'+(b[3]?' got':'')+'"><span>'+b[0]+'</span><div><b>'+b[1]+'</b><div class="mut">'+b[2]+'</div></div></div>').join('');
+ $('#list').innerHTML=S.sessions.length?S.sessions.slice(0,8).map(s=>'<div class="li row"><div><b>'+dur(s.sec)+' listening</b><div class="mut">'+new Date(s.t).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+(s.done?' · '+s.brk+' min break':'')+'</div></div><span class="chip '+(s.done?'ok':'warn')+'">'+(s.done?'Completed':'Stopped')+'</span></div>').join(''):'<p class="mut">No sessions yet. Start a listening session and it will appear here.</p>';
+}
+
+S.user?enter():show('login');
+</script>
+</body>
+</html>
